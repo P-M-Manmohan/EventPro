@@ -1,0 +1,12 @@
+{% extends "templates/web.html" %}
+
+{% block title %}EventPro{% endblock %}
+
+{% block page_content %}
+<main class="ep-root-redirect" aria-live="polite">
+  <p>Opening your EventPro workspace…</p>
+  <a href="{{ eventpro_destination }}">Continue to EventPro</a>
+</main>
+<meta http-equiv="refresh" content="0;url={{ eventpro_destination }}">
+<script>window.location.replace({{ eventpro_destination | tojson }});</script>
+{% endblock %}

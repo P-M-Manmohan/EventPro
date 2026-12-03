@@ -1,0 +1,22 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Sign in · EventPro{% endblock %}
+
+{% block page_content %}
+<main class="ep-login-page" id="eventpro-login">
+  <section class="ep-login-card">
+    <a class="ep-brand ep-login-brand" href="/eventpro-login"><span class="ep-brand-mark">E</span><span>EventPro<small>EVENT MANAGEMENT</small></span></a>
+    <div class="ep-eyebrow">WELCOME BACK</div>
+    <h1>Sign in to EventPro</h1>
+    <p class="ep-login-subtitle">Manage events and registrations in one place.</p>
+    <div class="ep-alert error ep-login-error" id="ep-login-error" hidden></div>
+    <form id="ep-login-form">
+      <div class="ep-field"><label for="ep-login-user">Email or username</label><input id="ep-login-user" name="usr" autocomplete="username" required autofocus></div>
+      <div class="ep-field"><label for="ep-login-password">Password</label><input id="ep-login-password" name="pwd" type="password" autocomplete="current-password" required></div>
+      <button class="ep-button primary ep-login-submit" type="submit">Sign in</button>
+    </form>
+    <a class="ep-forgot" href="/forgot">Forgot password?</a>
+  </section>
+  <p class="ep-login-footer">A focused workspace for events, participants, and approvals.</p>
+</main>
+{% endblock %}

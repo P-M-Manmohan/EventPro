@@ -78,6 +78,18 @@ def get_employee_portal_role():
 
 
 @frappe.whitelist()
+def get_eventpro_user_name():
+    if frappe.session.user == "Guest":
+        frappe.throw("Please log in first.", frappe.PermissionError)
+
+    roles = set(frappe.get_roles(frappe.session.user))
+    if not roles.intersection({"Event Manager", "Registration Staff"}):
+        frappe.throw("You are not authorized to access the EventPro portal.", frappe.PermissionError)
+
+    return frappe.db.get_value("User", frappe.session.user, "full_name") or frappe.session.user
+
+
+@frappe.whitelist()
 def get_events():
     # Only logged-in Event Managers can retrieve this list
     if frappe.session.user == "Guest":
@@ -501,7 +513,8 @@ def create_registration(
     phone=None,
     company=None,
     discount=0,
-    apply_discount=False
+    apply_discount=False,
+    paid_amount=0
 ):
 
     # 1. Check login
@@ -581,11 +594,12 @@ def create_registration(
         "doctype": "Event Registration-EventPro",
         "event": event,
         "participant": participant_doc.name,
-        "registraton_date": nowdate(),
+        "registration_date": nowdate(),
         "ticket_type": ticket_type,
         "ticket_amount": ticket_price,
         "apply_discount": apply_discount,
         "discount": discount,
+        "paid_amount": paid_amount,
         "payment_status": "Unpaid",
         "registration_status": "Draft"
     })
@@ -614,10 +628,11 @@ def get_my_registrations():
             "reg_id",
             "event",
             "participant",
-            "registraton_date",
+            "registration_date",
             "ticket_type",
             "ticket_amount",
             "total_amount",
+            "paid_amount",
             "payment_status",
             "registration_status"
         ],
@@ -642,6 +657,52 @@ def get_my_registrations():
         registration["participant_name"] = participant
 
     return registrations
+
+
+@frappe.whitelist()
+def update_registration_paid_amount(registration_name, paid_amount):
+    if frappe.session.user == "Guest":
+        frappe.throw("Please log in to continue.", frappe.PermissionError)
+
+    if "Registration Staff" not in frappe.get_roles():
+        frappe.throw("You are not authorized to update registration payments.", frappe.PermissionError)
+
+    registration = frappe.get_doc("Event Registration-EventPro", registration_name)
+    if not frappe.has_permission("Event Registration-EventPro", "write", doc=registration):
+        frappe.throw("You do not have permission to update this registration.", frappe.PermissionError)
+
+    precision = max(
+        registration.precision("paid_amount") or 2,
+        registration.precision("total_amount") or 2,
+    )
+    paid_amount = flt(paid_amount, precision)
+    total_amount = flt(registration.total_amount, precision)
+    current_paid_amount = flt(registration.get("paid_amount"), precision)
+
+    if current_paid_amount >= total_amount:
+        frappe.throw("This registration is already fully paid.")
+
+    if paid_amount < 0:
+        frappe.throw("Paid Amount cannot be negative.")
+
+    if paid_amount > total_amount:
+        frappe.throw("Paid Amount cannot be greater than Total Amount.")
+
+    if paid_amount == total_amount:
+        payment_status = "Paid"
+    elif paid_amount > 0:
+        payment_status = "Partially Paid"
+    else:
+        payment_status = "Unpaid"
+
+    frappe.db.set_value(
+        "Event Registration-EventPro",
+        registration.name,
+        {"paid_amount": paid_amount, "payment_status": payment_status},
+        update_modified=True,
+    )
+
+    return {"paid_amount": paid_amount, "payment_status": payment_status}
 
 @frappe.whitelist()
 def submit_registration_for_approval(registration_name):
@@ -689,7 +750,7 @@ def get_pending_registrations():
             "reg_id",
             "event",
             "participant",
-            "registraton_date",
+            "registration_date",
             "ticket_type",
             "ticket_amount",
             "total_amount",
@@ -750,10 +811,11 @@ def get_registered_participants(event_id):
 
     event = frappe.get_doc("Event-EventPro", event_id)
 
-    if not frappe.has_permission(
-        "Event-EventPro", "read", doc=event
-    ):
-        frappe.throw(_("Not permitted to view this event."), frappe.PermissionError)
+    if not frappe.has_permission("Event-EventPro", "read", doc=event):
+        frappe.throw(
+            _("Not permitted to view this event."),
+            frappe.PermissionError
+        )
 
     if not frappe.has_permission("Event Registration-EventPro", "read"):
         frappe.throw(
@@ -761,21 +823,20 @@ def get_registered_participants(event_id):
             frappe.PermissionError
         )
 
-    participants = frappe.get_list(
-        "Event Registration-EventPro",
-        filters={
-            "event": event_id
-        },
-        fields=[
-            "name",
-            "participant",
-            "ticket_type",
-            "registration_date",
-            "payment_status",
-            "registration_status"
-        ],
-        order_by="registration_date asc"
-    )
+    participants = frappe.db.sql("""
+        SELECT
+            r.name,
+            r.participant,
+            p.name1 AS participant_name,
+            r.ticket_type,
+            r.registration_date,
+            r.payment_status,
+            r.registration_status
+        FROM `tabEvent Registration-EventPro` r
+        LEFT JOIN `tabParticipant-EventPro` p
+            ON p.name = r.participant
+        WHERE r.event = %s
+        ORDER BY r.registration_date ASC
+    """, (event_id,), as_dict=True)
 
     return participants
-

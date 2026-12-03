@@ -38,8 +38,8 @@ app_license = "mit"
 # app_include_js = "/assets/eventproapp/js/eventproapp.js"
 
 # include js, css files in header of web template
-# web_include_css = "/assets/eventproapp/css/eventproapp.css"
-# web_include_js = "/assets/eventproapp/js/eventproapp.js"
+web_include_css = "/assets/eventproapp/css/eventpro.css"
+web_include_js = "/assets/eventproapp/js/eventpro.js?v=20261203-4"
 
 # include custom scss in every website theme (without file extension ".scss")
 # website_theme_scss = "eventproapp/public/scss/website"
@@ -67,7 +67,7 @@ app_license = "mit"
 # ----------
 
 # application home page (will override Website Settings)
-# home_page = "login"
+home_page = "index"
 
 # website user home page (by Role)
 # role_home_page = {
@@ -226,7 +226,7 @@ app_license = "mit"
 
 # Request Events
 # ----------------
-# before_request = ["eventproapp.utils.before_request"]
+before_request = ["eventproapp.website.set_eventpro_root"]
 # after_request = ["eventproapp.utils.after_request"]
 
 # Job Events
@@ -277,3 +277,8 @@ app_license = "mit"
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+scheduler_events = {
+    "daily": [
+        "eventproapp.eventpro.tasks.update_event_statuses"
+    ]
+}

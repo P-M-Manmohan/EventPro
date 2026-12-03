@@ -24,6 +24,26 @@ class EventRegistrationEventPro(Document):
             frappe.throw("Discount cannot be greater than Ticket Amount")
 
         self.total_amount = amount - discount
+        self.update_payment_status()
+
+    def update_payment_status(self):
+        precision = max(self.precision("paid_amount") or 2, self.precision("total_amount") or 2)
+        paid_amount = flt(self.get("paid_amount"), precision)
+        total_amount = flt(self.total_amount, precision)
+
+        if paid_amount < 0:
+            frappe.throw("Paid Amount cannot be negative.")
+
+        if paid_amount > total_amount:
+            frappe.throw("Paid Amount cannot be greater than Total Amount.")
+
+        if paid_amount == total_amount:
+            self.payment_status = "Paid"
+        elif paid_amount > 0:
+            self.payment_status = "Partially Paid"
+        else:
+            self.payment_status = "Unpaid"
+
     def validate_duplicate_registration(self):
 
         existing = frappe.db.exists(
