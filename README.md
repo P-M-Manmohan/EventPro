@@ -13,6 +13,38 @@ Participants can register for available events by selecting their preferred tick
 The general workflow of EventPro is:
 
 **Create Event → Participant Registration → Registration Review → Approval → Ticket Generation → Reporting**
+## 6. User Roles and User Creation
+
+EventPro uses role-based access to control which features employees can access. Each employee must be assigned the appropriate role before using the application.
+
+### Available User Roles
+
+| Role | Responsibilities |
+|---|---|
+| **Administrator** | Has administrative access to the application, including user creation, role assignment, configuration, and overall system management. |
+| **Event Manager** | Can create and manage events, update event details, monitor registrations, and manage event-related activities. |
+| **Registration Staff** | Can manage participant registrations, view registration details, process registration approvals, and assist with ticket generation. |
+
+### Who Can Create Users?
+
+Only a **Administrator** is authorised to create employee user accounts and assign roles in EventPro.
+
+### Steps to Create an Employee User
+
+1. Log in to ERPNext using a System Manager account.
+2. Navigate to **Users**.
+3. Click **New** to create a user.
+4. Enter the employee's details:
+   - First Name
+   - Last Name
+   - Email Address
+   - Mobile Number (if required)
+5. Save the user.
+6. Open the newly created user record.
+7. In the **Roles** section, assign the appropriate EventPro role:
+   - Event Manager, or
+   - Registration Staff.
+8. Save the changes.
 
 ## 3. How to Use EventPro
 
