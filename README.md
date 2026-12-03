@@ -13,7 +13,7 @@ Participants can register for available events by selecting their preferred tick
 The general workflow of EventPro is:
 
 **Create Event → Participant Registration → Registration Review → Approval → Ticket Generation → Reporting**
-## 6. User Roles and User Creation
+## 3. User Roles and User Creation
 
 EventPro uses role-based access to control which features employees can access. Each employee must be assigned the appropriate role before using the application.
 
@@ -46,7 +46,7 @@ Only a **Administrator** is authorised to create employee user accounts and assi
    - Registration Staff.
 8. Save the changes.
 
-## 3. How to Use EventPro
+## 4. How to Use EventPro
 
 ### Step 1: Employee Login
 
@@ -142,7 +142,7 @@ The report provides information such as:
 
 This helps employees monitor registrations and review event participation.
 
-## 4. Important Notes
+## 5. Important Notes
 
 - Ensure event dates and registration dates are correct before saving an event.
 - Participants can register only during the applicable registration period.
@@ -152,7 +152,7 @@ This helps employees monitor registrations and review event participation.
 - Only authorised employees should approve registrations and manage events.
 - Event statuses are updated automatically based on the configured dates.
 
-## 5. Support
+## 6. Support
 
 For assistance with login issues, event management, registration problems, or other application-related queries, please contact your designated EventPro administrator.
 
