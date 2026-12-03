@@ -56,7 +56,7 @@
     {id:'registrations',label:'Event Registrations',icon:'▤',show:()=>state.role==='Registration Staff'},
     {id:'participants',label:'Participants',icon:'♙',show:()=>state.role==='Registration Staff'},
     {id:'approvals',label:'Registration Approvals',icon:'✓',show:()=>state.role==='Event Manager'},
-    {id:'reports',label:'Reports',icon:'▥',show:true}
+    {id:'reports',label:'Reports',icon:'▥',show:()=>state.role!=='Administrator'}
   ];
 
   function renderNav() {
@@ -93,6 +93,10 @@
   }
   function renderDashboard() {
     const name = state.user.split(' ')[0] || 'there';
+    if (state.role === 'Administrator') {
+      return `${heading(`Welcome, ${esc(name)}`, 'Your EventPro administrator session is ready.')}
+        <section class="ep-card"><div class="ep-card-head"><div><h2>Administrator access</h2><p>Open the Frappe Desk to manage site setup and administrative tools.</p></div><a class="ep-button primary" href="/app">Open Desk ↗</a></div></section>`;
+    }
     if (state.role === 'Event Manager') {
       return `${heading(`Welcome back, ${esc(name)}`, 'Here’s what is happening across your events today.', '<button class="ep-button primary" data-view="event-form">＋ Create event</button>')}
         <div class="ep-grid">${stat('Total events',state.events.length,'◷','Across your program')}${stat('Registration open',state.events.filter(e=>e.event_status==='Registration Open').length,'↗','Accepting participants')}${stat('Upcoming',state.events.filter(e=>e.event_status==='Upcoming').length,'⌁','Scheduled events')}${stat('Needs approval',state.pending.length,'✓','Awaiting your review')}</div>
@@ -157,7 +161,7 @@
   async function refreshData() {
     if(state.role==='Event Manager') {
       const [events,pending]=await Promise.all([call('get_events'),call('get_pending_registrations')]); state.events=events||[];state.pending=pending||[];
-    } else {
+    } else if(state.role==='Registration Staff') {
       state.registrations=await call('get_my_registrations')||[];
     }
   }
@@ -239,6 +243,7 @@
   async function start() {
     try {
       state.role=await call('get_employee_portal_role');state.user=await call('get_eventpro_user_name');
+      if(state.role==='Administrator')$('#ep-admin-desk').hidden=false;
       $('#ep-user-name').textContent=state.user;$('#ep-user-role').textContent=state.role;$('#ep-avatar').textContent=state.user.charAt(0).toUpperCase();
       renderNav();await refreshData();navigate('dashboard');
     } catch(e) {$('#ep-content').innerHTML=`${heading('Sign in to EventPro','This workspace is available to Event Manager and Registration Staff roles.')}<section class="ep-card"><div class="ep-alert error">${esc(errorText(e))}</div><a class="ep-button primary" href="/eventpro-login">Sign in</a></section>`;$('#ep-user-name').textContent='Guest';$('#ep-user-role').textContent='Sign in required';}

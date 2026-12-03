@@ -39,7 +39,7 @@ app_license = "mit"
 
 # include js, css files in header of web template
 web_include_css = "/assets/eventproapp/css/eventpro.css"
-web_include_js = "/assets/eventproapp/js/eventpro.js?v=20261203-4"
+web_include_js = "/assets/eventproapp/js/eventpro.js?v=20261203-5"
 
 # include custom scss in every website theme (without file extension ".scss")
 # website_theme_scss = "eventproapp/public/scss/website"

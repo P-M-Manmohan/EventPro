@@ -56,6 +56,9 @@ def get_employee_portal_role():
             frappe.PermissionError
         )
 
+    if frappe.session.user == "Administrator":
+        return "Administrator"
+
     # Get the logged-in user's roles
     roles = set(frappe.get_roles(frappe.session.user))
 
@@ -83,7 +86,7 @@ def get_eventpro_user_name():
         frappe.throw("Please log in first.", frappe.PermissionError)
 
     roles = set(frappe.get_roles(frappe.session.user))
-    if not roles.intersection({"Event Manager", "Registration Staff"}):
+    if frappe.session.user != "Administrator" and not roles.intersection({"Event Manager", "Registration Staff"}):
         frappe.throw("You are not authorized to access the EventPro portal.", frappe.PermissionError)
 
     return frappe.db.get_value("User", frappe.session.user, "full_name") or frappe.session.user
