@@ -26,6 +26,12 @@ class EventRegistrationEventPro(Document):
         self.total_amount = amount - discount
         self.update_payment_status()
 
+    def before_insert(self):
+        if self.apply_discount:
+            self.discount = self.discount or 0
+        else:
+            self.discount = 0
+
     def update_payment_status(self):
         precision = max(self.precision("paid_amount") or 2, self.precision("total_amount") or 2)
         paid_amount = flt(self.get("paid_amount"), precision)
@@ -62,6 +68,10 @@ class EventRegistrationEventPro(Document):
 
     def validate_event_capacity(self):
 
+        # Draft and pending registrations do not reserve event capacity.
+        if self.registration_status != "Approved":
+            return
+
         max_participant = frappe.db.get_value(
             "Event-EventPro",
             self.event,
@@ -72,12 +82,11 @@ class EventRegistrationEventPro(Document):
         current_count = frappe.db.count(
             "Event Registration-EventPro",
             {
-                "event": self.event
+                "event": self.event,
+                "registration_status": "Approved",
+                "name": ["!=", self.name]
             }
         )
-
-        if not self.is_new():
-            return
 
         if current_count >= max_participant:
             frappe.throw(

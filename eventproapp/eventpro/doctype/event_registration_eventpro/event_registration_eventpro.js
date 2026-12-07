@@ -3,6 +3,7 @@
 
 frappe.ui.form.on("Event Registration-EventPro", {
     refresh(frm) {
+		toggle_discount(frm);
         frm.set_df_property("ticket_type", "options", "");
 
         if (frm.doc.registration_status === "Approved") {

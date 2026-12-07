@@ -14,7 +14,6 @@
   "participant",
   "registration_date",
   "ticket_type",
-  "coupon",
   "ticket_amount",
   "apply_discount",
   "discount",
@@ -79,7 +78,8 @@
   {
    "fieldname": "total_amount",
    "fieldtype": "Currency",
-   "label": "Total Amount"
+   "label": "Total Amount",
+   "read_only": 1
   },
   {
    "fieldname": "payment_status",
@@ -96,11 +96,6 @@
    "read_only": 1
   },
   {
-   "fieldname": "coupon",
-   "fieldtype": "Select",
-   "label": "Coupon"
-  },
-  {
    "fieldname": "registration_date",
    "fieldtype": "Date",
    "label": "Registration Date",
@@ -115,14 +110,14 @@
   {
    "fieldname": "paid_amount",
    "fieldtype": "Currency",
-   "label": "paid_amount"
+   "label": "Paid Amount"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-03 12:37:33.259697",
+ "modified": "2026-12-04 11:26:11.246473",
  "modified_by": "Administrator",
  "module": "EventPro",
  "name": "Event Registration-EventPro",

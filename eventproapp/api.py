@@ -7,44 +7,6 @@ from frappe.utils import validate_email_address, flt, nowdate
 from frappe.model.workflow import apply_workflow
 
 
-@frappe.whitelist()
-def is_event_employee():
-
-    user = frappe.session.user
-
-    if user == "Guest":
-        return False
-
-    roles = frappe.get_roles(user)
-
-    return "Event Employee" in roles
-
-
-@frappe.whitelist()
-def get_employee_dashboard():
-
-    user = frappe.session.user
-
-    if user == "Guest":
-        frappe.throw("Please log in", frappe.PermissionError)
-
-    if "Event Employee" not in frappe.get_roles(user):
-        frappe.throw("Not authorized", frappe.PermissionError)
-
-    employee = frappe.get_doc("User", user)
-
-    total_events = frappe.db.count("Event")
-
-    published_events = frappe.db.count(
-        "Event-EventPro",
-        {"event_status": "Upcoming"}
-    )
-
-    return {
-        "employee_name": employee.first_name,
-        "total_events": total_events,
-        "published_events": published_events
-    }
 
 
 @frappe.whitelist()
@@ -114,6 +76,9 @@ def get_events():
             "event_category",
             "start_date",
             "end_date",
+            "registration_start_date",
+            "registration_end_date",
+            "max_participant",
             "event_status"
         ],
         order_by="start_date desc",
@@ -474,7 +439,7 @@ def get_event_ticket_types(event_name):
     ]
 
 @frappe.whitelist()
-def search_participants(search_text):
+def search_participants(search_text, search_field="name1"):
 
     if frappe.session.user == "Guest":
         frappe.throw("Please log in first.", frappe.PermissionError)
@@ -490,14 +455,10 @@ def search_participants(search_text):
 
     search_text = f"%{search_text.strip()}%"
 
+    search_field = search_field if search_field in {"name1", "email", "phone"} else "name1"
     participants = frappe.get_list(
         "Participant-EventPro",
-        filters={},
-        or_filters=[
-            ["Participant-EventPro", "name1", "like", search_text],
-            ["Participant-EventPro", "email", "like", search_text],
-            ["Participant-EventPro", "phone", "like", search_text]
-        ],
+        filters=[["Participant-EventPro", search_field, "like", search_text]],
         fields=["name", "participant_id", "name1", "email", "phone"],
         limit_page_length=10,
         order_by="name1 asc"
@@ -519,7 +480,8 @@ def create_registration(
     apply_discount=False,
     paid_amount=0
 ):
-
+    print("Received apply_discount:", apply_discount)
+    print("Received type:", type(apply_discount))
     # 1. Check login
     if frappe.session.user == "Guest":
         frappe.throw("Please log in first.", frappe.PermissionError)
@@ -592,6 +554,8 @@ def create_registration(
             "This participant is already registered for this event."
         )
 
+    apply_discount = str(apply_discount).lower() in ("true", "1", "yes")
+
     # 8. Create Registration
     registration = frappe.get_doc({
         "doctype": "Event Registration-EventPro",
@@ -606,6 +570,7 @@ def create_registration(
         "payment_status": "Unpaid",
         "registration_status": "Draft"
     })
+    print(f"Registration: {registration.as_dict()}")
 
     registration.insert()
 
@@ -647,7 +612,8 @@ def get_my_registrations():
         event = frappe.db.get_value(
             "Event-EventPro",
             registration.event,
-            "event_name"
+            ["event_name", "event_id", "event_category"],
+            as_dict=True,
         )
 
         participant = frappe.db.get_value(
@@ -656,7 +622,9 @@ def get_my_registrations():
             "name1"
         )
 
-        registration["event_name"] = event
+        registration["event_name"] = event.event_name if event else None
+        registration["event_id"] = event.event_id if event else None
+        registration["event_category"] = event.event_category if event else None
         registration["participant_name"] = participant
 
     return registrations
@@ -755,6 +723,7 @@ def get_pending_registrations():
             "participant",
             "registration_date",
             "ticket_type",
+            "paid_amount",
             "ticket_amount",
             "total_amount",
             "payment_status",
@@ -765,11 +734,15 @@ def get_pending_registrations():
     )
 
     for registration in registrations:
-        registration["event_name"] = frappe.db.get_value(
+        event = frappe.db.get_value(
             "Event-EventPro",
             registration.event,
-            "event_name"
+            ["event_name", "event_id", "event_category"],
+            as_dict=True,
         )
+        registration["event_name"] = event.event_name if event else None
+        registration["event_id"] = event.event_id if event else None
+        registration["event_category"] = event.event_category if event else None
 
         registration["participant_name"] = frappe.db.get_value(
             "Participant-EventPro",
@@ -778,6 +751,81 @@ def get_pending_registrations():
         )
 
     return registrations
+
+
+@frappe.whitelist()
+def get_eventpro_report_filter_options():
+    if frappe.session.user == "Guest":
+        frappe.throw("Please log in to continue.", frappe.PermissionError)
+    if "Event Manager" not in frappe.get_roles(frappe.session.user):
+        frappe.throw("You are not authorized to access EventPro reports.", frappe.PermissionError)
+
+    staff_role_rows = frappe.get_all(
+        "Has Role",
+        filters={"role": "Registration Staff", "parenttype": "User"},
+        fields=["parent"],
+        limit_page_length=0,
+    )
+    staff_ids = [row.parent for row in staff_role_rows]
+    staff = frappe.get_all(
+        "User",
+        filters={"name": ["in", staff_ids], "enabled": 1},
+        fields=["name", "full_name"],
+        order_by="full_name asc",
+        limit_page_length=0,
+    ) if staff_ids else []
+    participants = frappe.get_all(
+        "Participant-EventPro",
+        fields=["name", "participant_id", "name1"],
+        order_by="name1 asc",
+        limit_page_length=0,
+    )
+    events = frappe.get_all(
+        "Event-EventPro",
+        fields=["name", "event_id", "event_name", "event_category"],
+        order_by="event_name asc",
+        limit_page_length=0,
+    )
+    return {"staff": staff, "participants": participants, "events": events}
+
+
+@frappe.whitelist()
+@frappe.read_only()
+def run_eventpro_script_report(report_name, filters=None):
+    if frappe.session.user == "Guest":
+        frappe.throw("Please log in to continue.", frappe.PermissionError)
+    if "Event Manager" not in frappe.get_roles(frappe.session.user):
+        frappe.throw("You are not authorized to run EventPro reports.", frappe.PermissionError)
+
+    allowed_reports = {
+        "Staff Report-EventPro",
+        "Event Report-EventPro",
+        "Participant Report-EventPro",
+        "Registration Report-EventPro",
+    }
+    if report_name not in allowed_reports:
+        frappe.throw("This EventPro report is not available in the webview.", frappe.PermissionError)
+
+    report = frappe.get_doc("Report", report_name)
+    if report.report_type != "Script Report" or report.is_standard != "Yes":
+        frappe.throw("Only the standard EventPro Script Reports can run here.", frappe.PermissionError)
+    allowed_roles = {row.role for row in report.roles}
+    if not allowed_roles.intersection(frappe.get_roles(frappe.session.user)):
+        frappe.throw("You are not authorized to run this report.", frappe.PermissionError)
+
+    if isinstance(filters, str):
+        filters = json.loads(filters)
+    result = list(report.execute_module(frappe._dict(filters or {})) or [])
+    result += [None] * (5 - len(result))
+    columns, rows, message, chart, summary = result[:5]
+    return {
+        "columns": columns or [],
+        "result": rows or [],
+        "message": message,
+        "chart": chart,
+        "report_summary": summary or [],
+    }
+
 
 @frappe.whitelist()
 def process_registration_approval(registration_name, action):
@@ -799,6 +847,39 @@ def process_registration_approval(registration_name, action):
         frappe.throw("Only Pending Approval registrations can be processed.")
 
     apply_workflow(registration, action)
+
+    if action == "Approve" and registration.registration_status == "Approved":
+        capacity = frappe.db.get_value(
+            "Event-EventPro", registration.event, "max_participant"
+        )
+        approved_count = frappe.db.count(
+            "Event Registration-EventPro",
+            {"event": registration.event, "registration_status": "Approved"},
+        )
+
+        if capacity and approved_count >= int(capacity):
+            remaining = frappe.get_all(
+                "Event Registration-EventPro",
+                filters={
+                    "event": registration.event,
+                    "registration_status": ["in", ["Draft", "Pending Approval"]],
+                    "name": ["!=", registration.name],
+                },
+                fields=["name", "registration_status"],
+            )
+
+            for row in remaining:
+                if row.registration_status == "Pending Approval":
+                    pending = frappe.get_doc("Event Registration-EventPro", row.name)
+                    apply_workflow(pending, "Reject")
+                else:
+                    # Draft has no rejection transition in the workflow.
+                    frappe.db.set_value(
+                        "Event Registration-EventPro",
+                        row.name,
+                        "registration_status",
+                        "Rejected",
+                    )
 
     return {
         "message": f"Registration {action.lower()}d successfully.",
@@ -843,3 +924,31 @@ def get_registered_participants(event_id):
     """, (event_id,), as_dict=True)
 
     return participants
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def get_registration_staff(doctype, txt, searchfield, start, page_len, filters):
+    return frappe.db.sql("""
+        SELECT
+            u.name,
+            u.full_name
+        FROM `tabUser` u
+        INNER JOIN `tabHas Role` hr
+            ON hr.parent = u.name
+        WHERE
+            hr.role = 'Registration Staff'
+            AND hr.parenttype = 'User'
+            AND u.enabled = 1
+            AND (
+                u.name LIKE %(txt)s
+                OR u.full_name LIKE %(txt)s
+            )
+        GROUP BY u.name
+        ORDER BY u.full_name
+        LIMIT %(start)s, %(page_len)s
+    """, {
+        "txt": f"%{txt}%",
+        "start": start,
+        "page_len": page_len
+    })
+
