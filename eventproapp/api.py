@@ -142,6 +142,7 @@ def create_event(
         if float(ticket["ticket_price"]) < 0:
             frappe.throw(f"Ticket price cannot be negative for {ticket_name}.")
 
+
     # Create the Event document
     event = frappe.get_doc({
         "doctype": "Event-EventPro",
@@ -324,7 +325,7 @@ def delete_event(event_name):
 
     # Prevent deletion if registrations exist
     registrations_exist = frappe.db.exists(
-        "Registration",
+        "Event Registration-EventPro",
         {"event": event_name}
     )
 

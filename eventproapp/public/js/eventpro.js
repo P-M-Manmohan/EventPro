@@ -3,6 +3,14 @@
 	if (loginRoot) {
 		const form = document.getElementById("ep-login-form");
 		const errorBox = document.getElementById("ep-login-error");
+		const password = document.getElementById("ep-login-password");
+		const passwordToggle = loginRoot.querySelector(".ep-password-toggle");
+		passwordToggle.addEventListener("click", () => {
+			const showPassword = password.type === "password";
+			password.type = showPassword ? "text" : "password";
+			passwordToggle.textContent = showPassword ? "Hide" : "Show";
+			passwordToggle.setAttribute("aria-pressed", String(showPassword));
+		});
 		if (window.frappe?.session?.user && window.frappe.session.user !== "Guest") {
 			window.location.replace("/eventpro");
 			return;

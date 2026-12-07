@@ -12,7 +12,7 @@
     <div class="ep-alert error ep-login-error" id="ep-login-error" hidden></div>
     <form id="ep-login-form">
       <div class="ep-field"><label for="ep-login-user">Email or username</label><input id="ep-login-user" name="usr" autocomplete="username" required autofocus></div>
-      <div class="ep-field"><label for="ep-login-password">Password</label><input id="ep-login-password" name="pwd" type="password" autocomplete="current-password" required></div>
+      <div class="ep-field"><label for="ep-login-password">Password</label><div class="ep-password-wrap"><input id="ep-login-password" name="pwd" type="password" autocomplete="current-password" required><button class="ep-password-toggle" type="button" aria-controls="ep-login-password" aria-pressed="false">Show</button></div></div>
       <button class="ep-button primary ep-login-submit" type="submit">Sign in</button>
     </form>
     <a class="ep-forgot" href="/forgot">Forgot password?</a>
