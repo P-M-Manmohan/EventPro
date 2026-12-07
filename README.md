@@ -21,13 +21,12 @@ EventPro uses role-based access to control which features employees can access. 
 
 | Role | Responsibilities |
 |---|---|
-| **Administrator** | Has administrative access to the application, including user creation, role assignment, configuration, and overall system management. |
 | **Event Manager** | Can create and edit events, review and approve or reject registrations, monitor capacity, and run reports. The Desk shortcut opens Frappe Desk in a new tab. |
 | **Registration Staff** | Can search and create participant records, create registration drafts, submit drafts for approval, and record payments. |
 
 ### Who Can Create Users?
 
-Only an **Administrator** is authorised to create employee user accounts and assign roles in EventPro.
+Only users with **Administrator** access can create employee user accounts and assign roles using desk.
 
 ### Steps to Create an Employee User
 
@@ -234,7 +233,6 @@ Saving calls `create_participant`.
 
 These whitelisted functions support other EventPro workflows and aren't direct actions on the pages above:
 
-- `is_event_employee()` and `get_employee_dashboard()` provide the older Event Employee role check and dashboard data.
 - `get_registered_participants(event_id)` returns participant and registration details for an event to callers with the required read permissions.
 - `get_registration_staff(doctype, txt, searchfield, start, page_len, filters)` searches enabled Registration Staff users for a link field.
 
